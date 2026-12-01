@@ -26,6 +26,8 @@ val EMOJI_CHOICES = listOf(
 private val DEFAULT_CARD_COLORS = mapOf("0602" to "#F97316", "1145" to "#1E40AF")
 private val METHOD_DEFAULTS = mapOf("UPI" to "#38BDF8", "CARD" to "#A78BFA", "CASH" to "#34D399", "OTHER" to "#FB923C")
 private const val METHOD_KEY = "method:"
+const val BUDGET_KEY = "budget:"
+const val DISMISS_KEY = "dismiss:"
 
 private val DEFAULT_CATEGORIES = listOf(
     CustomCategory("Food", "#F59E0B", "🍔"),
@@ -40,6 +42,10 @@ object Store {
     val categories = mutableStateListOf<CustomCategory>()
     val cards = mutableStateMapOf<String, CardAlias>()
     val methodColors = mutableStateMapOf<String, String>()
+    /** Monthly spending limit per category name. */
+    val budgets = mutableStateMapOf<String, Double>()
+    /** Merchant keys the user chose to ignore in "Looks recurring". */
+    val dismissed = mutableStateMapOf<String, Boolean>()
     private var started = false
 
     fun init(ctx: Context) {
@@ -59,8 +65,15 @@ object Store {
         scope.launch {
             settings.prefs().collect { list ->
                 methodColors.clear()
-                list.filter { it.key.startsWith(METHOD_KEY) }
-                    .forEach { methodColors[it.key.removePrefix(METHOD_KEY)] = it.value }
+                budgets.clear()
+                dismissed.clear()
+                list.forEach { s ->
+                    when {
+                        s.key.startsWith(METHOD_KEY) -> methodColors[s.key.removePrefix(METHOD_KEY)] = s.value
+                        s.key.startsWith(BUDGET_KEY) -> s.value.toDoubleOrNull()?.let { budgets[s.key.removePrefix(BUDGET_KEY)] = it }
+                        s.key.startsWith(DISMISS_KEY) -> dismissed[s.key.removePrefix(DISMISS_KEY)] = true
+                    }
+                }
             }
         }
     }

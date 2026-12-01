@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(AColor.TRANSPARENT), SystemBarStyle.dark(AColor.TRANSPARENT))
         val db = AppDb.get(this)
-        setContent { AppTheme { App(db.dao(), db.settings()) } }
+        setContent { AppTheme { App(db.dao(), db.settings(), db.recurring()) } }
     }
 }
 
@@ -63,9 +63,11 @@ private enum class Tab(val title: String, val icon: String) {
 }
 
 @Composable
-private fun App(dao: TxnDao, settings: SettingsDao) {
+private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val all by dao.all().collectAsState(emptyList())
+    val rules by recurring.rules().collectAsState(emptyList())
     val cardAccounts by dao.cardAccounts().collectAsState(emptyList())
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var month by remember { mutableStateOf(YearMonth.now()) }
@@ -89,6 +91,10 @@ private fun App(dao: TxnDao, settings: SettingsDao) {
 
     LaunchedEffect(pending) {
         if (pending > 0 && !nagShown) { nagShown = true; nagOpen = true }
+    }
+
+    LaunchedEffect(all) {
+        withContext(Dispatchers.IO) { BudgetAlerts.check(ctx) }
     }
 
     if (customizing) {
@@ -138,7 +144,17 @@ private fun App(dao: TxnDao, settings: SettingsDao) {
             },
         ) { t ->
             when (Tab.values()[t]) {
-                Tab.Overview -> Overview(month, { month = it }, monthTxns, pending, goUnlabelled) { customizing = true }
+                Tab.Overview -> Overview(
+                    month, { month = it }, monthTxns, pending, goUnlabelled, { customizing = true },
+                    all, rules,
+                    onAccept = { s ->
+                        scope.launch {
+                            recurring.insert(RecurringRule(label = s.label, match = s.key, amount = s.amount, day = s.day, category = s.category))
+                        }
+                    },
+                    onIgnore = { s -> scope.launch { settings.saveSetting(AppSetting(DISMISS_KEY + s.key, "1")) } },
+                    onRemove = { r -> scope.launch { recurring.delete(r.id) } },
+                )
                 Tab.Activity -> Transactions(month, { month = it }, monthTxns, all, pending, goUnlabelled) { editing = it }
                 Tab.Owes -> DebtsScreen(all, dao)
                 Tab.Trends -> Trends(all)

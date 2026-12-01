@@ -60,6 +60,8 @@ fun MonthSwitcher(month: YearMonth, onMonth: (YearMonth) -> Unit) {
 fun Overview(
     month: YearMonth, onMonth: (YearMonth) -> Unit, txns: List<Txn>, pending: Int,
     onPending: () -> Unit, onCustomize: () -> Unit,
+    all: List<Txn>, rules: List<RecurringRule>,
+    onAccept: (Suggestion) -> Unit, onIgnore: (Suggestion) -> Unit, onRemove: (RecurringRule) -> Unit,
 ) {
     val labelled = txns.filter { it.category != null }
     var src by remember(month) { mutableStateOf<String?>(null) }
@@ -106,6 +108,8 @@ fun Overview(
                 Text("Categorize ›", color = Amber, fontWeight = FontWeight.SemiBold)
             }
         }
+        fixedSection(all, rules, onAccept, onIgnore, onRemove)
+        budgetSection(txns, Store.budgets)
         if (splits.isNotEmpty()) item {
             Card2 {
                 Text("👥 ${splits.size} split payment${if (splits.size > 1) "s" else ""}", style = MaterialTheme.typography.titleMedium)
@@ -116,7 +120,7 @@ fun Overview(
             Card2 {
                 Text("By payment method & card", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
-                val all = bucketTotals.values.sum()
+                val grand = bucketTotals.values.sum()
                 Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape)) {
                     bucketOrder.forEach { b ->
                         Box(
@@ -138,7 +142,7 @@ fun Overview(
                         Spacer(Modifier.width(10.dp))
                         Text(bucketLabel(b), Modifier.weight(1f))
                         Text(money(v), fontWeight = FontWeight.SemiBold)
-                        Text("  ${"%.0f".format(v / all * 100)}%", color = TextDim)
+                        Text("  ${"%.0f".format(v / grand * 100)}%", color = TextDim)
                     }
                 }
                 Text("Tap a method or card to filter the charts below", color = TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))

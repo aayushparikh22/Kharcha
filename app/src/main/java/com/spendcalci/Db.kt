@@ -43,6 +43,29 @@ data class CardAlias(@PrimaryKey val suffix: String, val name: String, val color
 @Entity(tableName = "app_setting")
 data class AppSetting(@PrimaryKey val key: String, val value: String)
 
+/** A payment that repeats every month. [match] is a lower-case fragment of the merchant name. */
+@Entity(tableName = "recurring_rule")
+data class RecurringRule(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val match: String,
+    val amount: Double,
+    val day: Int,
+    val category: String?,
+)
+
+@Dao
+interface RecurringDao {
+    @Query("SELECT * FROM recurring_rule ORDER BY label")
+    fun rules(): Flow<List<RecurringRule>>
+
+    @Insert
+    suspend fun insert(r: RecurringRule): Long
+
+    @Query("DELETE FROM recurring_rule WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
 @Dao
 interface TxnDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -107,23 +130,30 @@ interface SettingsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveSetting(s: AppSetting)
+
+    @Query("SELECT * FROM app_setting")
+    suspend fun prefsNow(): List<AppSetting>
+
+    @Query("DELETE FROM app_setting WHERE `key` = :key")
+    suspend fun deleteSetting(key: String)
 }
 
 @Database(
-    entities = [Txn::class, CustomCategory::class, CardAlias::class, AppSetting::class],
-    version = 2,
+    entities = [Txn::class, CustomCategory::class, CardAlias::class, AppSetting::class, RecurringRule::class],
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): TxnDao
     abstract fun settings(): SettingsDao
+    abstract fun recurring(): RecurringDao
 
     companion object {
         @Volatile private var inst: AppDb? = null
 
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "spend.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { inst = it }
         }
 
@@ -134,6 +164,15 @@ abstract class AppDb : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS custom_category (name TEXT NOT NULL PRIMARY KEY, color TEXT NOT NULL, emoji TEXT NOT NULL)")
                 db.execSQL("CREATE TABLE IF NOT EXISTS card_alias (suffix TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, color TEXT NOT NULL)")
                 db.execSQL("CREATE TABLE IF NOT EXISTS app_setting (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)")
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS recurring_rule (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "label TEXT NOT NULL, match TEXT NOT NULL, amount REAL NOT NULL, day INTEGER NOT NULL, category TEXT)"
+                )
             }
         }
     }

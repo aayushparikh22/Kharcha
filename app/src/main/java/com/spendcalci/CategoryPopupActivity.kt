@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -75,6 +76,7 @@ private fun PaymentPrompt(id: Long, dao: TxnDao, onDone: (Long) -> Unit) {
 
 @Composable
 private fun PromptForm(t: Txn, dao: TxnDao, onDone: (Long) -> Unit) {
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var cat by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf("") }
@@ -113,6 +115,7 @@ private fun PromptForm(t: Txn, dao: TxnDao, onDone: (Long) -> Unit) {
                     } else {
                         dao.categorize(t.id, c, note.trim())
                     }
+                    BudgetAlerts.check(ctx)
                     onDone(t.id)
                 }
             },

@@ -27,6 +27,7 @@ fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit) {
     var addingCat by remember { mutableStateOf(false) }
     var editingMethod by remember { mutableStateOf<String?>(null) }
     var editingCard by remember { mutableStateOf<String?>(null) }
+    var editingBudget by remember { mutableStateOf<String?>(null) }
 
     fun refreshWidget() = SpendWidget.refresh(ctx)
 
@@ -48,6 +49,15 @@ fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit) {
         SectionTitle("Payment methods")
         listOf("UPI", "CASH", "OTHER").forEach { m ->
             EditRow(methodColorHex(m), methodLabel(m), null) { editingMethod = m }
+        }
+
+        SectionTitle("Monthly budgets")
+        Store.categories.toList().forEach { c ->
+            val limit = Store.budgets[c.name]
+            EditRow(
+                c.color, "${c.emoji}  ${c.name}",
+                limit?.let { "Limit ${money(it)} / month" } ?: "No budget set",
+            ) { editingBudget = c.name }
         }
 
         SectionTitle("Cards")
@@ -118,6 +128,22 @@ fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit) {
                 refreshWidget()
             }
         }
+    }
+
+    editingBudget?.let { name ->
+        BudgetDialog(
+            category = name,
+            current = Store.budgets[name],
+            onDismiss = { editingBudget = null },
+            onSave = { limit ->
+                scope.launch {
+                    if (limit == null) settings.deleteSetting(BUDGET_KEY + name)
+                    else settings.saveSetting(AppSetting(BUDGET_KEY + name, limit.toString()))
+                    editingBudget = null
+                    refreshWidget()
+                }
+            },
+        )
     }
 
     editingCard?.let { s ->
