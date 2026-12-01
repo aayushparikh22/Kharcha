@@ -56,10 +56,10 @@ class MainActivity : ComponentActivity() {
 private enum class Tab(val title: String, val icon: String) {
     Overview("Overview", "📊"),
     Activity("Activity", "🧾"),
+    NeedsWants("Needs/Wants", "🧮"),
     Owes("Owes", "🤝"),
     Trends("Trends", "📈"),
     Unlabelled("Pending", "🏷️"),
-    Updates("Updates", "🔄"),
 }
 
 @Composable
@@ -74,7 +74,7 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
     var editing by remember { mutableStateOf<Txn?>(null) }
     var adding by remember { mutableStateOf(false) }
     var customizing by rememberSaveable { mutableStateOf(false) }
-    var planning by rememberSaveable { mutableStateOf(false) }
+    var showingUpdates by rememberSaveable { mutableStateOf(false) }
     var nagShown by rememberSaveable { mutableStateOf(false) }
     var nagOpen by remember { mutableStateOf(false) }
 
@@ -98,10 +98,11 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
         withContext(Dispatchers.IO) { BudgetAlerts.check(ctx) }
     }
 
-    if (planning) {
-        BackHandler { planning = false }
-        Box(Modifier.fillMaxSize().background(Bg)) {
-            PlanScreen(all, settings) { planning = false }
+    if (showingUpdates) {
+        BackHandler { showingUpdates = false }
+        Column(Modifier.fillMaxSize().background(Bg).statusBarsPadding()) {
+            TextButton(onClick = { showingUpdates = false }, modifier = Modifier.padding(start = 8.dp)) { Text("‹ Back", fontSize = 16.sp) }
+            UpdatesScreen()
         }
         return
     }
@@ -109,7 +110,7 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
     if (customizing) {
         BackHandler { customizing = false }
         Box(Modifier.fillMaxSize().background(Bg)) {
-            CustomizeScreen(dao, settings) { customizing = false }
+            CustomizeScreen(dao, settings, { customizing = false }, { showingUpdates = true })
         }
         return
     }
@@ -133,7 +134,6 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
                             BadgedBox(badge = {
                                 when {
                                     t == Tab.Unlabelled && pending > 0 -> Badge { Text("$pending") }
-                                    t == Tab.Updates && UpdateCenter.updateAvailable -> Badge()
                                 }
                             }) { Text(t.icon) }
                         },
@@ -163,13 +163,13 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
                     },
                     onIgnore = { s -> scope.launch { settings.saveSetting(AppSetting(DISMISS_KEY + s.key, "1")) } },
                     onRemove = { r -> scope.launch { recurring.delete(r.id) } },
-                    onPlan = { planning = true },
+                    onPlan = { tab = Tab.NeedsWants.ordinal },
                 )
                 Tab.Activity -> Transactions(month, { month = it }, monthTxns, all, pending, goUnlabelled) { editing = it }
                 Tab.Owes -> DebtsScreen(all, dao)
                 Tab.Trends -> Trends(all)
+                Tab.NeedsWants -> PlanScreen(all, settings)
                 Tab.Unlabelled -> Unlabelled(pendingList, dao)
-                Tab.Updates -> UpdatesScreen()
             }
         }
     }

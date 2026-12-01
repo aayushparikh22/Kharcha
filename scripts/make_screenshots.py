@@ -77,7 +77,7 @@ def rrect(d, xy, r, fill):
 
 def nav(d, active):
     d.rectangle((0, H - 92, W, H), fill=(24, 31, 52))
-    labels = ["Overview", "Activity", "Owes", "Trends", "Pending", "Updates"]
+    labels = ["Overview", "Activity", "Needs/Wants", "Owes", "Trends", "Pending"]
     step = W / len(labels)
     for i, lab in enumerate(labels):
         x = int(i * step + step / 2)
@@ -232,7 +232,7 @@ def trends():
         rrect(d, (x, y, x + W // 2 - 30, y + 104), 22, PANEL)
         d.text((x + 20, y + 18), lab, font=font(15), fill=DIM)
         d.text((x + 20, y + 48), val, font=font(22, True), fill=col or TEXT)
-    nav(d, 3)
+    nav(d, 4)
     finish(img, "trends.png")
 
 
@@ -254,7 +254,7 @@ def updates():
     d.text((44, 600), "1 Dec 2026, 10:14 pm", font=font(15), fill=DIM)
     d.rounded_rectangle((24, 664, W - 24, 720), radius=22, outline=DIM, width=2)
     d.text((W // 2 - 110, 683), "Check for updates", font=font(18, True), fill=ACCENT)
-    nav(d, 5)
+    nav(d, -1)
     finish(img, "updates.png")
 
 
@@ -282,29 +282,40 @@ def plan():
         d.rounded_rectangle((44, yy + 30, x1, yy + 38), radius=4, fill=(30, 38, 64))
         d.rounded_rectangle((44, yy + 30, 44 + (x1 - 44) * frac, yy + 38), radius=4, fill=col)
         yy += 54
-    rrect(d, (24, 388, W - 24, 850), 24, PANEL)
-    d.text((44, 408), "Plan calculator", font=font(19, True), fill=TEXT)
-    d.text((44, 436), "Monthly income", font=font(15), fill=DIM)
-    rrect(d, (44, 458, W - 44, 504), 14, PANEL2)
-    d.text((64, 470), "₹50,000", font=font(18), fill=TEXT)
-    rrect(d, (44, 518, W - 44, 564), 14, ACCENT)
-    d.text((W // 2 - 110, 532), "Suggest 50 / 30 / 20", font=font(17, True), fill=BG)
-    yy = 586
-    for label, val in [("Need plan", "25,000"), ("Want plan", "15,000"), ("Saving target", "10,000")]:
-        d.text((44, yy), label, font=font(14), fill=DIM)
-        rrect(d, (44, yy + 20, W - 44, yy + 56), 12, PANEL2)
-        d.text((64, yy + 28), val, font=font(17), fill=TEXT)
-        yy += 62
-    d.text((44, yy + 4), "Alert me at", font=font(14), fill=DIM)
-    chip_x = 44
-    for t in ["50%", "70%", "80%", "90%", "100%"]:
-        tw = d.textlength(t, font=font(14, True)) + 22
-        rrect(d, (chip_x, yy + 26, chip_x + tw, yy + 58), 14, ACCENT if t == "80%" else PANEL2)
-        d.text((chip_x + 11, yy + 35), t, font=font(14, True), fill=BG if t == "80%" else TEXT)
-        chip_x += tw + 8
-    rrect(d, (24, 870, W - 24, 960), 22, (50, 42, 20))
-    d.text((44, 888), "Wants reached 66% of the plan", font=font(17, True), fill=AMBER)
-    d.text((44, 920), "Alert set at 80%. You have ₹5,150 left.", font=font(14), fill=DIM)
+    rrect(d, (24, 388, W - 24, 940), 24, PANEL)
+    d.text((44, 408), "Your monthly split", font=font(19, True), fill=TEXT)
+    d.text((44, 436), "Enter income and percentages. Savings is what's left.", font=font(13), fill=DIM)
+    rrect(d, (44, 456, W - 44, 500), 14, PANEL2)
+    d.text((64, 468), "Income  ₹50,000", font=font(17), fill=TEXT)
+    rrect(d, (44, 516, 44 + (W - 88) / 2 - 6, 560), 14, PANEL2)
+    d.text((64, 529), "Needs  50 %", font=font(16), fill=TEXT)
+    rrect(d, (44 + (W - 88) / 2 + 6, 516, W - 44, 560), 14, PANEL2)
+    d.text((64 + (W - 88) / 2 + 6, 529), "Wants  30 %", font=font(16), fill=TEXT)
+    d.text((44, 576), "Savings  20 % (what's left)  =  ₹10,000", font=font(14), fill=DIM)
+
+    def chips(x, y, labels, selected):
+        cx = x
+        for t in labels:
+            tw = d.textlength(t, font=font(13, True)) + 18
+            rrect(d, (cx, y, cx + tw, y + 30), 12, ACCENT if t == selected else PANEL2)
+            d.text((cx + 9, y + 7), t, font=font(13, True), fill=BG if t == selected else TEXT)
+            cx += tw + 6
+
+    chips(44, 606, ["50/30/20", "60/20/20", "40/30/30"], "50/30/20")
+    d.text((44, 650), "Need ₹25,000  ·  Want ₹15,000  ·  Savings ₹10,000 a month", font=font(13), fill=DIM)
+    d.text((44, 690), "Alerts", font=font(19, True), fill=TEXT)
+    d.text((44, 716), "Off means no notification at all.", font=font(13), fill=DIM)
+    opts = ["Off", "50%", "60%", "70%", "80%", "90%", "100%"]
+    d.text((44, 742), "Need", font=font(15, True), fill=TEXT)
+    chips(44, 764, opts, "80%")
+    d.text((44, 806), "Want", font=font(15, True), fill=TEXT)
+    chips(44, 828, opts, "Off")
+    d.text((44, 870), "Saving", font=font(15, True), fill=TEXT)
+    chips(44, 892, opts, "100%")
+    rrect(d, (24, 958, W - 24, 1046), 22, (20, 50, 44))
+    d.text((44, 976), "Needs alert at 80%: you'll be told at ₹20,000", font=font(17, True), fill=POS)
+    d.text((44, 1008), "Wants are set to Off, so you won't get any wants alerts.", font=font(14), fill=DIM)
+    nav(d, 2)
     finish(img, "plan.png")
 
 

@@ -49,7 +49,8 @@ object BudgetAlerts {
             val limit = s.value.toDoubleOrNull() ?: return@forEach
             val kind = Kind.of(s.key.removePrefix(PLAN_KEY)) ?: return@forEach
             val spent = txns.filter { it.kind == kind.code }.sumOf { it.myShare() }
-            val threshold = if (kind == Kind.SAVING) 100 else prefs.firstOrNull { it.key == ALERT_AT_KEY + kind.code }?.value?.toIntOrNull() ?: 80
+            val threshold = prefs.firstOrNull { it.key == ALERT_AT_KEY + kind.code }?.value?.toIntOrNull()
+                ?: if (kind == Kind.SAVING) 100 else 80
             val level = Plan.alertLevel(spent, limit, threshold)
             if (level > 0) fire(
                 "kind:${kind.code}", level,

@@ -8,7 +8,7 @@ Kharcha reads your debit alerts, asks what each payment was for, and helps you p
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Local first](https://img.shields.io/badge/data-on--device-0B0F1A)
-![Version](https://img.shields.io/badge/version-1.7-7C9CFF)
+![Version](https://img.shields.io/badge/version-1.8-7C9CFF)
 
 </div>
 
@@ -22,14 +22,18 @@ Kharcha reads your debit alerts, asks what each payment was for, and helps you p
     <td align="center"><img src="docs/screenshots/activity.png" width="300" alt="Activity"><br><sub><b>Activity</b> · every payment, split badges, card colours, Need / Want filters</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/plan.png" width="300" alt="Needs and Wants"><br><sub><b>Needs & Wants</b> · monthly plan, income calculator, alerts at your chosen %</sub></td>
+    <td align="center"><img src="docs/screenshots/plan.png" width="300" alt="Needs and Wants"><br><sub><b>Needs/Wants tab</b> · percentage split of your income, live amounts, alert at any % or off</sub></td>
     <td align="center"><img src="docs/screenshots/split.png" width="300" alt="Split payment"><br><sub><b>Split</b> · equal, by % or by ₹ with a live balance</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/trends.png" width="300" alt="Trends"><br><sub><b>Trends</b> · weekly and monthly by category</sub></td>
-    <td align="center"><img src="docs/screenshots/updates.png" width="300" alt="Updates"><br><sub><b>Updates</b> · install new versions in-app, data kept</sub></td>
+    <td align="center"><img src="docs/screenshots/updates.png" width="300" alt="Updates"><br><sub><b>Updates</b> · in Customize → Updates; install new versions in-app, data kept</sub></td>
   </tr>
 </table>
+
+## 🧭 Navigation
+
+The bottom bar has six tabs: **Overview**, **Activity**, **Needs/Wants**, **Owes**, **Trends** and **Pending** (payments waiting for a category). Categories, budgets, cards and **Updates** live under **⚙ Customize** on the Overview.
 
 ## ✨ Features
 
@@ -38,8 +42,8 @@ Kharcha reads your debit alerts, asks what each payment was for, and helps you p
 | **📩 Automatic capture** | Parses debit SMS from HDFC, Axis, SBI and ICICI, plus a generic parser for most other banks. Credits, OTPs and personal texts are ignored. |
 | **🏷️ One-tap categorising** | A popup asks what each new payment was for, with *Save*, *Later* or *Ignore*. It only ever shows the payment you were notified about. |
 | **🛡️ Needs, Wants & Savings** | Tag any payment as a *Need*, *Want* or *Saving*. This is separate from its category, so "Food" can be a need (groceries) or a want (dining out). |
-| **🧮 Plan calculator** | Enter your monthly income and tap *Suggest 50 / 30 / 20*, or type your own Need, Want and Saving amounts. See how much is still unallocated. |
-| **🔔 Plan alerts** | Choose when to be warned for Needs and Wants: 50, 70, 80, 90 or 100% of the plan. Savings alerts when the target is reached. Each level notifies once per month. |
+| **🧮 Percentage split** | Enter your income and set the percentage for Needs and Wants. Savings is whatever is left. The rupee amounts are calculated for you. Presets for 50/30/20, 60/20/20 and 40/30/30. |
+| **🔔 Alerts, your way** | For Needs, Wants and Savings choose *Off*, 50, 60, 70, 80, 90 or 100%. Off means no notification at all. Each level notifies once per month. |
 | **💰 Category budgets** | Set a monthly limit per category in Customize. Overview shows progress that turns amber at 80% and red at 100%, with notifications. |
 | **🔁 Fixed expenses** | Kharcha spots payments that repeat every month with a steady amount, and offers *Mark as fixed*. The *Fixed this month* list shows paid, partly paid, upcoming or not yet paid. |
 | **👥 Splits** | Split equally, by percentage or by exact amount. Add people from your contacts or type a name. Your expense always counts only your own share. |
@@ -108,7 +112,7 @@ app/src/main/java/com/spendcalci/
   SmsParser.kt               bank-specific and generic parsing
   Db.kt · Store.kt           Room schema, migrations, customisation store
   Kinds.kt                   Need / Want / Saving and plan maths
-  Plan.kt                    Needs & Wants page, calculator, kind picker
+  Plan.kt                    Needs/Wants tab: this month, percentage split, alert choices
   Budgets.kt                 budget and plan alerts
   Recurring.kt · Planner.kt  fixed-expense detection and budget/fixed UI
   Split.kt · SplitPicker.kt  split model and editor
@@ -134,7 +138,7 @@ Installed copies check this repository for updates on launch and from the **Upda
 1. The app asks GitHub for the latest commit on `main`.
 2. It reads `updates/latest.json` from that exact commit:
    ```json
-   { "versionName": "1.7", "versionCode": 8, "notes": "What changed", "apk": "updates/Kharcha-1.7.apk" }
+   { "versionName": "1.8", "versionCode": 9, "notes": "What changed", "apk": "updates/Kharcha-1.8.apk" }
    ```
 3. If `versionName` is newer than the installed version, the tab shows it and a badge appears. **Download & install** backs up your database, then opens Android's installer.
 

@@ -2,6 +2,9 @@ package com.spendcalci
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +40,8 @@ const val BUDGET_KEY = "budget:"
 const val DISMISS_KEY = "dismiss:"
 const val PLAN_KEY = "plan:"
 const val ALERT_AT_KEY = "alertAt:"
+const val PLAN_PCT_KEY = "planpct:"
+const val INCOME_KEY = "planIncome"
 
 private val DEFAULT_CATEGORIES = listOf(
     CustomCategory("Food", "#F59E0B", "🍔"),
@@ -57,7 +62,11 @@ object Store {
     val dismissed = mutableStateMapOf<String, Boolean>()
     /** Monthly plan per kind code (NEED, WANT, SAVING). */
     val plan = mutableStateMapOf<String, Double>()
-    /** Alert percentage per kind code for NEED and WANT. */
+    /** Split percentages per kind code (NEED and WANT are stored; SAVING is the remainder). */
+    val planPct = mutableStateMapOf<String, Double>()
+    /** Monthly income used by the plan calculator. */
+    var planIncome by mutableStateOf<Double?>(null)
+    /** Alert percentage per kind code. 0 means off. */
     val alertAt = mutableStateMapOf<String, Int>()
     private var started = false
 
@@ -82,8 +91,12 @@ object Store {
                 dismissed.clear()
                 plan.clear()
                 alertAt.clear()
+                planPct.clear()
+                planIncome = null
                 list.forEach { s ->
                     when {
+                        s.key == INCOME_KEY -> planIncome = s.value.toDoubleOrNull()
+                        s.key.startsWith(PLAN_PCT_KEY) -> s.value.toDoubleOrNull()?.let { planPct[s.key.removePrefix(PLAN_PCT_KEY)] = it }
                         s.key.startsWith(METHOD_KEY) -> methodColors[s.key.removePrefix(METHOD_KEY)] = s.value
                         s.key.startsWith(BUDGET_KEY) -> s.value.toDoubleOrNull()?.let { budgets[s.key.removePrefix(BUDGET_KEY)] = it }
                         s.key.startsWith(DISMISS_KEY) -> dismissed[s.key.removePrefix(DISMISS_KEY)] = true

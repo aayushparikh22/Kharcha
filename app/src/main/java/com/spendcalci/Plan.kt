@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -19,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
@@ -38,7 +36,7 @@ fun KindPicker(selected: String?, onSelect: (String?) -> Unit) {
     }
 }
 
-/** Dashboard card on Overview that opens the full Needs & Wants page. */
+/** Overview card that opens the Needs & Wants tab. */
 fun LazyListScope.kindSection(txns: List<Txn>, onOpen: () -> Unit) {
     item {
         Card2(Modifier.clickable(onClick = onOpen)) {
@@ -52,19 +50,20 @@ fun LazyListScope.kindSection(txns: List<Txn>, onOpen: () -> Unit) {
                 val limit = Store.plan[k.code]
                 Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${k.emoji} ${k.label}", Modifier.weight(1f))
-                    Text(
-                        if (limit != null) "${money(spent)} of ${money(limit)}" else money(spent),
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Text(if (limit != null) "${money(spent)} of ${money(limit)}" else money(spent), fontWeight = FontWeight.SemiBold)
                 }
             }
-            if (Store.plan.isEmpty()) Text("Set a monthly plan to get alerts", color = TextDim, style = MaterialTheme.typography.bodySmall)
+            if (Store.plan.isEmpty()) Text("Set a split to get alerts", color = TextDim, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
+private fun alertLabel(pct: Int) = if (pct == 0) "Off" else "$pct%"
+
+/** Needs & Wants tab: this month's progress, a percentage-based split calculator, and alert choices. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun PlanScreen(all: List<Txn>, settings: SettingsDao, onBack: () -> Unit) {
+fun PlanScreen(all: List<Txn>, settings: SettingsDao) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val month = YearMonth.now()
@@ -73,24 +72,25 @@ fun PlanScreen(all: List<Txn>, settings: SettingsDao, onBack: () -> Unit) {
     val tagged = spent.values.sum()
     val untagged = monthTxns.count { it.kind == null }
 
-    var income by remember { mutableStateOf("") }
-    val amounts = remember {
-        mutableStateMapOf<Kind, String>().apply { Kind.values().forEach { put(it, Store.plan[it.code]?.let(::fmt) ?: "") } }
-    }
+    var income by remember { mutableStateOf(Store.planIncome?.let(::fmt) ?: "") }
+    var needsText by remember { mutableStateOf(fmt(Store.planPct["NEED"] ?: Plan.DEFAULT_NEEDS_PCT)) }
+    var wantsText by remember { mutableStateOf(fmt(Store.planPct["WANT"] ?: Plan.DEFAULT_WANTS_PCT)) }
     val alerts = remember {
-        mutableStateMapOf<Kind, Int>().apply { Kind.values().forEach { put(it, Store.alertAt[it.code] ?: 80) } }
+        mutableStateMapOf<Kind, Int>().apply { Kind.values().forEach { put(it, Store.alertAt[it.code] ?: if (it == Kind.SAVING) 100 else 80) } }
     }
-    val planned = Kind.values().sumOf { amounts[it]?.toDoubleOrNull() ?: 0.0 }
+
+    val needsPct = needsText.toDoubleOrNull() ?: 0.0
+    val wantsPct = wantsText.toDoubleOrNull() ?: 0.0
+    val savingsPct = Plan.savingsPct(needsPct, wantsPct)
+    val splitValid = needsPct >= 0 && wantsPct >= 0 && savingsPct >= 0
     val incomeValue = income.toDoubleOrNull()
+    val previewAmounts = incomeValue?.let { Plan.amounts(it, needsPct, wantsPct) }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ Back", fontSize = 16.sp) }
-            Text("Needs & Wants", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        }
+        Text("Needs & Wants", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
         Card2 {
             Text("This month", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -104,7 +104,7 @@ fun PlanScreen(all: List<Txn>, settings: SettingsDao, onBack: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Kind.values().forEach { k ->
                 val v = spent[k] ?: 0.0
-                val limit = amounts[k]?.toDoubleOrNull()
+                val limit = Store.plan[k.code]
                 Column(Modifier.padding(vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${k.emoji} ${k.label}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
@@ -113,9 +113,12 @@ fun PlanScreen(all: List<Txn>, settings: SettingsDao, onBack: () -> Unit) {
                     }
                     if (limit != null && limit > 0) {
                         val over = v >= limit && k != Kind.SAVING
-                        val color = if (over) Danger else k.color
                         Spacer(Modifier.height(4.dp))
-                        LinearProgressIndicator(progress = { (v / limit).coerceIn(0.0, 1.0).toFloat() }, color = color, modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(
+                            progress = { (v / limit).coerceIn(0.0, 1.0).toFloat() },
+                            color = if (over) Danger else k.color,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         Text(
                             when {
                                 k == Kind.SAVING && v >= limit -> "Target reached 🎉"
@@ -125,20 +128,20 @@ fun PlanScreen(all: List<Txn>, settings: SettingsDao, onBack: () -> Unit) {
                             color = if (over) Danger else TextDim, style = MaterialTheme.typography.bodySmall,
                         )
                     } else {
-                        Text("No plan set yet", color = TextDim, style = MaterialTheme.typography.bodySmall)
+                        Text("No split set yet", color = TextDim, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             if (untagged > 0) Text(
-                "$untagged payment${if (untagged > 1) "s" else ""} not tagged. Tag them from Activity to track them here.",
+                "$untagged payment${if (untagged > 1) "s" else ""} not tagged yet. Tag them in Activity.",
                 color = Amber, style = MaterialTheme.typography.labelSmall,
             )
         }
 
         Card2 {
-            Text("Plan calculator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Your monthly split", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "Enter your monthly income and tap Suggest for a 50 / 30 / 20 split, or type your own amounts.",
+                "Enter your take-home income and the percentage you want for needs and wants. Savings gets the rest.",
                 color = TextDim, style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(10.dp))
@@ -146,60 +149,99 @@ fun PlanScreen(all: List<Txn>, settings: SettingsDao, onBack: () -> Unit) {
                 income, { income = it.filter { c -> c.isDigit() || c == '.' } }, Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text("Monthly income (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = {
-                    incomeValue?.takeIf { it > 0 }?.let { inc ->
-                        Plan.suggest(inc).forEach { (k, v) -> amounts[k] = fmt(v) }
-                    }
-                },
-                enabled = incomeValue != null && incomeValue > 0,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Suggest 50 / 30 / 20") }
-            Spacer(Modifier.height(12.dp))
-            Kind.values().forEach { k ->
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    amounts[k] ?: "",
-                    { s -> amounts[k] = s.filter { c -> c.isDigit() || c == '.' } },
-                    Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("${k.emoji} ${k.label} plan (₹ / month)") },
+                    needsText, { needsText = it.filter { c -> c.isDigit() || c == '.' }.take(5) }, Modifier.weight(1f), singleLine = true,
+                    label = { Text("🛡️ Needs %") }, suffix = { Text("%") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                if (k == Kind.SAVING) {
-                    Text("Savings target: you're alerted when you reach it.", color = TextDim, style = MaterialTheme.typography.labelSmall)
-                } else {
-                    Text("Alert me at", color = TextDim, style = MaterialTheme.typography.labelSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Plan.thresholds.forEach { t ->
-                            FilterChip(alerts[k] == t, { alerts[k] = t }, label = { Text("$t%") })
-                        }
+                OutlinedTextField(
+                    wantsText, { wantsText = it.filter { c -> c.isDigit() || c == '.' }.take(5) }, Modifier.weight(1f), singleLine = true,
+                    label = { Text("🎉 Wants %") }, suffix = { Text("%") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🏦 Savings", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${fmt(savingsPct)}% (what's left)",
+                    color = if (splitValid) TextDim else Danger, fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Triple("50 / 30 / 20", 50, 30), Triple("60 / 20 / 20", 60, 20), Triple("40 / 30 / 30", 40, 30)).forEach { (label, n, w) ->
+                    FilterChip(
+                        needsPct == n.toDouble() && wantsPct == w.toDouble(),
+                        { needsText = n.toString(); wantsText = w.toString() },
+                        label = { Text(label) },
+                    )
+                }
+            }
+            if (!splitValid) Text("Needs and wants together can't exceed 100%.", color = Danger, style = MaterialTheme.typography.labelSmall)
+            if (previewAmounts != null && splitValid) {
+                Spacer(Modifier.height(10.dp))
+                Kind.values().forEach { k ->
+                    Row(Modifier.padding(vertical = 3.dp)) {
+                        Text("${k.emoji} ${k.label}", Modifier.weight(1f))
+                        Text("${money(previewAmounts[k] ?: 0.0)} / month", fontWeight = FontWeight.SemiBold)
                     }
                 }
-                Spacer(Modifier.height(10.dp))
             }
-            if (incomeValue != null && incomeValue > 0) {
-                val left = incomeValue - planned
-                Text(
-                    if (left >= 0) "Planned ${money(planned)} of ${money(incomeValue)} • ${money(left)} unallocated"
-                    else "Planned ${money(planned)} is ${money(-left)} more than your income",
-                    color = if (left >= 0) TextDim else Danger, style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    scope.launch {
+                        settings.saveSetting(AppSetting("planpct:NEED", fmt(needsPct)))
+                        settings.saveSetting(AppSetting("planpct:WANT", fmt(wantsPct)))
+                        settings.saveSetting(AppSetting("planpct:SAVING", fmt(savingsPct)))
+                        if (incomeValue != null && incomeValue > 0) {
+                            settings.saveSetting(AppSetting(INCOME_KEY, incomeValue.toString()))
+                            Plan.amounts(incomeValue, needsPct, wantsPct).forEach { (k, v) ->
+                                settings.saveSetting(AppSetting(PLAN_KEY + k.code, v.toString()))
+                            }
+                        } else {
+                            settings.deleteSetting(INCOME_KEY)
+                            Kind.values().forEach { settings.deleteSetting(PLAN_KEY + it.code) }
+                        }
+                        Toast.makeText(ctx, "Split saved", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                enabled = splitValid,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Save split") }
+        }
+
+        Card2 {
+            Text("Alerts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Choose when to be told. Off means no notification at all. You're also alerted once a plan is fully used.",
+                color = TextDim, style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(10.dp))
+            Kind.values().forEach { k ->
+                Text("${k.emoji} ${k.label}", fontWeight = FontWeight.SemiBold)
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Plan.alertOptions.forEach { pct ->
+                        FilterChip(alerts[k] == pct, { alerts[k] = pct }, label = { Text(alertLabel(pct)) })
+                    }
+                }
             }
             Button(
                 onClick = {
                     scope.launch {
-                        Kind.values().forEach { k ->
-                            val v = amounts[k]?.toDoubleOrNull()?.takeIf { it > 0 }
-                            if (v == null) settings.deleteSetting(PLAN_KEY + k.code)
-                            else settings.saveSetting(AppSetting(PLAN_KEY + k.code, v.toString()))
-                            if (k != Kind.SAVING) settings.saveSetting(AppSetting(ALERT_AT_KEY + k.code, (alerts[k] ?: 80).toString()))
-                        }
-                        Toast.makeText(ctx, "Plan saved", Toast.LENGTH_SHORT).show()
+                        Kind.values().forEach { k -> settings.saveSetting(AppSetting(ALERT_AT_KEY + k.code, (alerts[k] ?: 0).toString())) }
+                        Toast.makeText(ctx, "Alerts saved", Toast.LENGTH_SHORT).show()
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Save plan") }
+            ) { Text("Save alerts") }
         }
     }
 }

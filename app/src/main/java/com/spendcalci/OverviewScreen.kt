@@ -86,7 +86,7 @@ fun Overview(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Overview", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = onCustomize) { Text("⚙ Customize") }
+                TextButton(onClick = onCustomize) { Text(if (UpdateCenter.updateAvailable) "⚙ Customize  •" else "⚙ Customize") }
             }
         }
         item { MonthSwitcher(month, onMonth) }

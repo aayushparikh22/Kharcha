@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @Composable
-fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit) {
+fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit, onUpdates: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val cards by dao.cardAccounts().collectAsState(emptyList())
@@ -67,6 +67,12 @@ fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit) {
         cards.forEach { s ->
             EditRow(cardColorHex(s), cardName(s), "•••• $s") { editingCard = s }
         }
+
+        SectionTitle("App")
+        EditRow(
+            "#7C9CFF", "🔄  Updates",
+            if (UpdateCenter.updateAvailable) "New version available" else "Installed v${UpdateCenter.installed}",
+        ) { onUpdates() }
     }
 
     editingCat?.let { c ->
