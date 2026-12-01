@@ -1,6 +1,6 @@
 {
-  "versionName": "1.3",
-  "versionCode": 4,
-  "notes": "Fix: Download button state after allowing installs; README added",
-  "apk": "updates/Kharcha-1.3.apk"
+  "versionName": "1.4",
+  "versionCode": 5,
+  "notes": "Add button always reachable in Add expense; safer updates that back up your data first",
+  "apk": "updates/Kharcha-1.4.apk"
 }
