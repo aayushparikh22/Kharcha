@@ -19,8 +19,15 @@ val PALETTE = listOf(
 )
 
 val EMOJI_CHOICES = listOf(
-    "🍔", "☕", "🛒", "🚕", "✈️", "🏠", "💡", "🎬", "🎮", "💊", "📚", "🎁",
-    "👨‍👩‍👧", "📈", "🧾", "🐾", "👕", "💼",
+    "🍔", "🍕", "🌮", "🍜", "🍣", "🍛", "🍝", "🍲", "🍱", "🥘", "🍗", "🥩", "🍳", "🥪", "🌯", "🥙",
+    "🥗", "🥦", "🥕", "🥑", "🍎", "🍌", "🍇", "🍓", "🥜", "🍚", "🥖", "🥞", "🍩", "🍪", "🍰", "🍫", "🍿",
+    "☕", "🍵", "🧃", "🥤", "🍺", "🍷", "🧋",
+    "🛒", "🛍️", "👕", "👟", "💄", "🧴", "🧼", "💇",
+    "🚕", "🚌", "🚆", "🚗", "⛽", "🏍️", "✈️", "🚲",
+    "🏠", "💡", "💧", "📺", "📱", "🌐", "🔧", "🛋️",
+    "🎬", "🎮", "🎵", "🎉", "🎁", "🏋️", "🧘", "⚽", "🏖️",
+    "💊", "🩺", "📚", "🎓", "💻", "🐾", "👨‍👩‍👧", "💼",
+    "📈", "🏦", "💸", "🧾", "🪙", "💳",
 )
 
 private val DEFAULT_CARD_COLORS = mapOf("0602" to "#F97316", "1145" to "#1E40AF")
@@ -28,6 +35,8 @@ private val METHOD_DEFAULTS = mapOf("UPI" to "#38BDF8", "CARD" to "#A78BFA", "CA
 private const val METHOD_KEY = "method:"
 const val BUDGET_KEY = "budget:"
 const val DISMISS_KEY = "dismiss:"
+const val PLAN_KEY = "plan:"
+const val ALERT_AT_KEY = "alertAt:"
 
 private val DEFAULT_CATEGORIES = listOf(
     CustomCategory("Food", "#F59E0B", "🍔"),
@@ -46,6 +55,10 @@ object Store {
     val budgets = mutableStateMapOf<String, Double>()
     /** Merchant keys the user chose to ignore in "Looks recurring". */
     val dismissed = mutableStateMapOf<String, Boolean>()
+    /** Monthly plan per kind code (NEED, WANT, SAVING). */
+    val plan = mutableStateMapOf<String, Double>()
+    /** Alert percentage per kind code for NEED and WANT. */
+    val alertAt = mutableStateMapOf<String, Int>()
     private var started = false
 
     fun init(ctx: Context) {
@@ -67,11 +80,15 @@ object Store {
                 methodColors.clear()
                 budgets.clear()
                 dismissed.clear()
+                plan.clear()
+                alertAt.clear()
                 list.forEach { s ->
                     when {
                         s.key.startsWith(METHOD_KEY) -> methodColors[s.key.removePrefix(METHOD_KEY)] = s.value
                         s.key.startsWith(BUDGET_KEY) -> s.value.toDoubleOrNull()?.let { budgets[s.key.removePrefix(BUDGET_KEY)] = it }
                         s.key.startsWith(DISMISS_KEY) -> dismissed[s.key.removePrefix(DISMISS_KEY)] = true
+                        s.key.startsWith(PLAN_KEY) -> s.value.toDoubleOrNull()?.let { plan[s.key.removePrefix(PLAN_KEY)] = it }
+                        s.key.startsWith(ALERT_AT_KEY) -> s.value.toIntOrNull()?.let { alertAt[s.key.removePrefix(ALERT_AT_KEY)] = it }
                     }
                 }
             }

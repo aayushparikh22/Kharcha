@@ -195,6 +195,7 @@ private fun CategoryEditor(
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var color by remember { mutableStateOf(initial?.color ?: PALETTE.first()) }
     var emoji by remember { mutableStateOf(initial?.emoji ?: EMOJI_CHOICES.first()) }
+    var typedEmoji by remember { mutableStateOf("") }
     val trimmed = name.trim()
     val duplicate = trimmed.isNotEmpty() && trimmed != initial?.name && Store.categories.any { it.name == trimmed }
 
@@ -220,6 +221,12 @@ private fun CategoryEditor(
                         ) { Text(e, fontSize = 20.sp) }
                     }
                 }
+                OutlinedTextField(
+                    typedEmoji,
+                    { s -> typedEmoji = s.trim().take(8); if (typedEmoji.isNotEmpty()) emoji = typedEmoji },
+                    Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Or type any emoji") },
+                )
                 Text("Colour", color = TextDim, style = MaterialTheme.typography.labelLarge)
                 ColorSwatches(color) { color = it }
             }

@@ -25,6 +25,7 @@ data class Txn(
     val note: String? = null,
     @ColumnInfo(defaultValue = "0") val split: Boolean = false,
     val splitMembers: String? = null,
+    val kind: String? = null,
 ) {
     fun ym(): YearMonth = YearMonth.from(Instant.ofEpochMilli(timestamp).atZone(zone))
     fun day(): LocalDate = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
@@ -86,6 +87,9 @@ interface TxnDao {
     @Query("UPDATE txn SET category = :newName WHERE category = :oldName")
     suspend fun reassignCategory(oldName: String, newName: String)
 
+    @Query("UPDATE txn SET kind = :kind WHERE id = :id")
+    suspend fun setKind(id: Long, kind: String?)
+
     @Query("SELECT * FROM txn WHERE id = :id")
     suspend fun get(id: Long): Txn?
 
@@ -140,7 +144,7 @@ interface SettingsDao {
 
 @Database(
     entities = [Txn::class, CustomCategory::class, CardAlias::class, AppSetting::class, RecurringRule::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDb : RoomDatabase() {
@@ -153,7 +157,7 @@ abstract class AppDb : RoomDatabase() {
 
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "spend.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build().also { inst = it }
         }
 
@@ -173,6 +177,12 @@ abstract class AppDb : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS recurring_rule (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "label TEXT NOT NULL, match TEXT NOT NULL, amount REAL NOT NULL, day INTEGER NOT NULL, category TEXT)"
                 )
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE txn ADD COLUMN kind TEXT")
             }
         }
     }

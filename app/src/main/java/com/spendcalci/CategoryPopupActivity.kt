@@ -82,6 +82,7 @@ private fun PromptForm(t: Txn, dao: TxnDao, onDone: (Long) -> Unit) {
     var note by remember { mutableStateOf("") }
     var split by remember { mutableStateOf(false) }
     val draft = remember { SplitDraft(t.amount) }
+    var kind by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -99,6 +100,7 @@ private fun PromptForm(t: Txn, dao: TxnDao, onDone: (Long) -> Unit) {
 
         Text("What was this for?", style = MaterialTheme.typography.titleMedium)
         CategoryPicker(cat) { cat = it }
+        KindPicker(kind) { kind = it }
         OutlinedTextField(
             note, { note = it }, Modifier.fillMaxWidth(),
             label = { Text("Exact use (optional)") }, singleLine = true,
@@ -115,6 +117,7 @@ private fun PromptForm(t: Txn, dao: TxnDao, onDone: (Long) -> Unit) {
                     } else {
                         dao.categorize(t.id, c, note.trim())
                     }
+                    dao.setKind(t.id, kind)
                     BudgetAlerts.check(ctx)
                     onDone(t.id)
                 }

@@ -61,6 +61,7 @@ fun Transactions(
             null -> true
             "PENDING" -> t.category == null
             "SPLIT" -> t.split
+            "NEED", "WANT", "SAVING" -> t.kind == filter
             in buckets -> t.bucket() == filter
             else -> t.category == filter
         }
@@ -148,7 +149,7 @@ fun Transactions(
         }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf<String?>(null, "PENDING", "SPLIT") + buckets + categoryNames()) { c ->
+                items(listOf<String?>(null, "PENDING", "SPLIT", "NEED", "WANT", "SAVING") + buckets + categoryNames()) { c ->
                     FilterChip(
                         filter == c, { filter = if (filter == c) null else c },
                         label = {
@@ -157,6 +158,7 @@ fun Transactions(
                                     null -> "All"
                                     "PENDING" -> "⏳ Pending"
                                     "SPLIT" -> "👥 Split"
+                                    "NEED", "WANT", "SAVING" -> Kind.of(c)!!.let { "${it.emoji} ${it.label}s" }
                                     in buckets -> bucketLabel(c)
                                     else -> "${catEmoji(c)} $c"
                                 },

@@ -33,6 +33,7 @@ fun AddSheet(dao: TxnDao, cardAccounts: List<String>, onDismiss: () -> Unit) {
     var pay by remember { mutableStateOf("UPI") }
     var newCard by remember { mutableStateOf("") }
     var cat by remember { mutableStateOf<String?>(null) }
+    var kind by remember { mutableStateOf<String?>(null) }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var pickDate by remember { mutableStateOf(false) }
     val value = amount.toDoubleOrNull()
@@ -72,6 +73,7 @@ fun AddSheet(dao: TxnDao, cardAccounts: List<String>, onDismiss: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             CategoryPicker(cat) { cat = it }
+            KindPicker(kind) { kind = it }
             OutlinedButton({ pickDate = true }, Modifier.fillMaxWidth()) {
                 Text("📅 " + date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")))
             }
@@ -91,7 +93,7 @@ fun AddSheet(dao: TxnDao, cardAccounts: List<String>, onDismiss: () -> Unit) {
                                 merchant = what.trim().ifBlank { "Manual expense" },
                                 source = if (isCard) "CARD" else b,
                                 account = if (isCard) b.removePrefix("CARD:") else "manual",
-                                timestamp = ts, category = cat, note = null,
+                                timestamp = ts, category = cat, note = null, kind = kind,
                             )
                         )
                         SpendWidget.refresh(ctx)

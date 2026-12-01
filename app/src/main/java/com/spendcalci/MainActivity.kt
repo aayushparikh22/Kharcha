@@ -74,6 +74,7 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
     var editing by remember { mutableStateOf<Txn?>(null) }
     var adding by remember { mutableStateOf(false) }
     var customizing by rememberSaveable { mutableStateOf(false) }
+    var planning by rememberSaveable { mutableStateOf(false) }
     var nagShown by rememberSaveable { mutableStateOf(false) }
     var nagOpen by remember { mutableStateOf(false) }
 
@@ -95,6 +96,14 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
 
     LaunchedEffect(all) {
         withContext(Dispatchers.IO) { BudgetAlerts.check(ctx) }
+    }
+
+    if (planning) {
+        BackHandler { planning = false }
+        Box(Modifier.fillMaxSize().background(Bg)) {
+            PlanScreen(all, settings) { planning = false }
+        }
+        return
     }
 
     if (customizing) {
@@ -154,6 +163,7 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
                     },
                     onIgnore = { s -> scope.launch { settings.saveSetting(AppSetting(DISMISS_KEY + s.key, "1")) } },
                     onRemove = { r -> scope.launch { recurring.delete(r.id) } },
+                    onPlan = { planning = true },
                 )
                 Tab.Activity -> Transactions(month, { month = it }, monthTxns, all, pending, goUnlabelled) { editing = it }
                 Tab.Owes -> DebtsScreen(all, dao)
@@ -186,6 +196,7 @@ private fun EditSheet(t: Txn, dao: TxnDao, onDismiss: () -> Unit) {
     var editMode by remember { mutableStateOf(t.category == null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var split by remember { mutableStateOf(t.split) }
+    var kind by remember { mutableStateOf(t.kind) }
     var draft by remember { mutableStateOf(SplitDraft(t.amount, t.members())) }
     fun close(action: suspend () -> Unit) = scope.launch {
         action(); sheet.hide(); onDismiss()
@@ -199,6 +210,7 @@ private fun EditSheet(t: Txn, dao: TxnDao, onDismiss: () -> Unit) {
         } else {
             dao.categorizeNormal(t.id, c, note.trim())
         }
+        dao.setKind(t.id, kind)
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Panel) {
         Column(
@@ -238,6 +250,7 @@ private fun EditSheet(t: Txn, dao: TxnDao, onDismiss: () -> Unit) {
                 }
             } else {
                 CategoryPicker(cat) { cat = it }
+                KindPicker(kind) { kind = it }
                 OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Exact use") }, singleLine = true)
                 SingleChoice(
                     options = listOf(false to "🧍 Just me", true to "👥 Split"),

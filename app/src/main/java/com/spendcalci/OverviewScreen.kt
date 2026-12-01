@@ -62,6 +62,7 @@ fun Overview(
     onPending: () -> Unit, onCustomize: () -> Unit,
     all: List<Txn>, rules: List<RecurringRule>,
     onAccept: (Suggestion) -> Unit, onIgnore: (Suggestion) -> Unit, onRemove: (RecurringRule) -> Unit,
+    onPlan: () -> Unit,
 ) {
     val labelled = txns.filter { it.category != null }
     var src by remember(month) { mutableStateOf<String?>(null) }
@@ -108,6 +109,7 @@ fun Overview(
                 Text("Categorize ›", color = Amber, fontWeight = FontWeight.SemiBold)
             }
         }
+        kindSection(txns, onPlan)
         fixedSection(all, rules, onAccept, onIgnore, onRemove)
         budgetSection(txns, Store.budgets)
         if (splits.isNotEmpty()) item {

@@ -6,6 +6,7 @@ OUT = Path(__file__).resolve().parent.parent / "docs" / "screenshots"
 OUT.mkdir(parents=True, exist_ok=True)
 
 W, H = 540, 1170
+S = 2  # draw at 2x so the README stays sharp on high-density screens
 BG = (11, 15, 26)
 PANEL = (21, 27, 43)
 PANEL2 = (30, 38, 64)
@@ -34,13 +35,38 @@ BOLD_PATHS = [
 def font(size, bold=False):
     for p in (BOLD_PATHS if bold else FONT_PATHS):
         if Path(p).exists():
-            return ImageFont.truetype(p, size)
+            return ImageFont.truetype(p, size * S)
     return ImageFont.load_default()
 
 
+class Pen:
+    """Wraps ImageDraw so drawing code keeps logical (540-wide) coordinates while rendering at S times the size."""
+
+    def __init__(self, draw):
+        self.d = draw
+
+    def _xy(self, xy):
+        return tuple(v * S for v in xy)
+
+    def text(self, xy, text, font=None, fill=None):
+        self.d.text((xy[0] * S, xy[1] * S), text, font=font, fill=fill)
+
+    def textlength(self, text, font=None):
+        return self.d.textlength(text, font=font) / S
+
+    def rectangle(self, xy, fill=None, outline=None, width=1):
+        self.d.rectangle(self._xy(xy), fill=fill, outline=outline, width=width * S)
+
+    def rounded_rectangle(self, xy, radius=0, fill=None, outline=None, width=1):
+        self.d.rounded_rectangle(self._xy(xy), radius=radius * S, fill=fill, outline=outline, width=width * S)
+
+    def ellipse(self, xy, fill=None, outline=None, width=1):
+        self.d.ellipse(self._xy(xy), fill=fill, outline=outline, width=width * S)
+
+
 def base(title):
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    img = Image.new("RGB", (W * S, H * S), BG)
+    d = Pen(ImageDraw.Draw(img))
     d.text((28, 70), title, font=font(34, True), fill=TEXT)
     return img, d
 
@@ -232,10 +258,61 @@ def updates():
     finish(img, "updates.png")
 
 
+def plan():
+    img, d = base("Needs & Wants")
+    rrect(d, (24, 110, W - 24, 370), 24, PANEL)
+    d.text((44, 130), "This month", font=font(19, True), fill=TEXT)
+    x0, x1, y = 44, W - 44, 166
+    parts = [(0.46, (56, 189, 248)), (0.31, (249, 115, 22)), (0.15, (52, 211, 153)), (0.08, (60, 70, 90))]
+    cx = x0
+    for frac, col in parts:
+        w = (x1 - x0) * frac
+        d.rectangle((cx, y, cx + w, y + 12), fill=col)
+        cx += w
+    rows = [
+        ("Need", "₹18,400", "of ₹25,000", 0.74, (56, 189, 248)),
+        ("Want", "₹9,850", "of ₹15,000", 0.66, (249, 115, 22)),
+        ("Saving", "₹12,000", "of ₹10,000", 1.0, (52, 211, 153)),
+    ]
+    yy = 200
+    for name, amt, plan_txt, frac, col in rows:
+        d.text((44, yy), name, font=font(18, True), fill=TEXT)
+        d.text((x1 - 190, yy), amt, font=font(18, True), fill=TEXT)
+        d.text((x1 - 90, yy), plan_txt, font=font(14), fill=DIM)
+        d.rounded_rectangle((44, yy + 30, x1, yy + 38), radius=4, fill=(30, 38, 64))
+        d.rounded_rectangle((44, yy + 30, 44 + (x1 - 44) * frac, yy + 38), radius=4, fill=col)
+        yy += 54
+    rrect(d, (24, 388, W - 24, 850), 24, PANEL)
+    d.text((44, 408), "Plan calculator", font=font(19, True), fill=TEXT)
+    d.text((44, 436), "Monthly income", font=font(15), fill=DIM)
+    rrect(d, (44, 458, W - 44, 504), 14, PANEL2)
+    d.text((64, 470), "₹50,000", font=font(18), fill=TEXT)
+    rrect(d, (44, 518, W - 44, 564), 14, ACCENT)
+    d.text((W // 2 - 110, 532), "Suggest 50 / 30 / 20", font=font(17, True), fill=BG)
+    yy = 586
+    for label, val in [("Need plan", "25,000"), ("Want plan", "15,000"), ("Saving target", "10,000")]:
+        d.text((44, yy), label, font=font(14), fill=DIM)
+        rrect(d, (44, yy + 20, W - 44, yy + 56), 12, PANEL2)
+        d.text((64, yy + 28), val, font=font(17), fill=TEXT)
+        yy += 62
+    d.text((44, yy + 4), "Alert me at", font=font(14), fill=DIM)
+    chip_x = 44
+    for t in ["50%", "70%", "80%", "90%", "100%"]:
+        tw = d.textlength(t, font=font(14, True)) + 22
+        rrect(d, (chip_x, yy + 26, chip_x + tw, yy + 58), 14, ACCENT if t == "80%" else PANEL2)
+        d.text((chip_x + 11, yy + 35), t, font=font(14, True), fill=BG if t == "80%" else TEXT)
+        chip_x += tw + 8
+    rrect(d, (24, 870, W - 24, 960), 22, (50, 42, 20))
+    d.text((44, 888), "Wants reached 66% of the plan", font=font(17, True), fill=AMBER)
+    d.text((44, 920), "Alert set at 80%. You have ₹5,150 left.", font=font(14), fill=DIM)
+    finish(img, "plan.png")
+
+
 if __name__ == "__main__":
     overview()
     activity()
     split()
     trends()
     updates()
+    plan()
     print("wrote", sorted(p.name for p in OUT.glob("*.png")))
