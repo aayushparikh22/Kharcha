@@ -1,6 +1,6 @@
 {
-  "versionName": "1.4",
-  "versionCode": 5,
-  "notes": "Add button always reachable in Add expense; safer updates that back up your data first",
-  "apk": "updates/Kharcha-1.4.apk"
+  "versionName": "1.5",
+  "versionCode": 6,
+  "notes": "Test release: confirms in-app update backs up your data before installing",
+  "apk": "updates/Kharcha-1.5.apk"
 }
