@@ -1,6 +1,6 @@
 {
-  "versionName": "1.5",
-  "versionCode": 6,
-  "notes": "Test release: confirms in-app update backs up your data before installing",
-  "apk": "updates/Kharcha-1.5.apk"
+  "versionName": "1.6",
+  "versionCode": 7,
+  "notes": "Monthly budgets with alerts; detection of recurring payments with a Fixed expenses list",
+  "apk": "updates/Kharcha-1.6.apk"
 }
