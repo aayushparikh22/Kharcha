@@ -1,102 +1,140 @@
-# Kharcha
+<div align="center">
 
-A personal Android spend tracker that reads your bank debit SMS automatically, asks you what each payment was for, and gives you Splitwise-style splits, Excel exports, trends, and in-app updates.
+# 💸 Kharcha
 
-## Features
+**Your spending, captured automatically from bank SMS.**
+Kharcha reads your debit alerts, asks what each payment was for, and turns it into clear budgets, Splitwise-style splits and trends, all on your phone.
 
-- **Automatic capture.** Debit SMS from HDFC, Axis, SBI and ICICI are parsed directly. Other banks go through a generic debit parser. Credits, OTPs, refunds and personal texts are ignored.
-- **Instant categorisation.** Each new payment raises a popup with Save, Later and Ignore. Only that payment is shown, not your whole backlog.
-- **Split payments.** Split any payment equally, by percentage, or by exact amount. Add people from your contacts or type a name. A live status shows what is still unassigned, with a "Give to me" shortcut. Your expense always counts only your share.
-- **Who owes you.** The Owes tab lists outstanding amounts per person, with per-payment or bulk "Settled".
-- **Cards and methods.** Each card (for example 0602 and 1145) and each payment method has its own colour and name. Overview and Activity filter by card.
-- **Customise.** Add, rename, recolour and delete categories; change payment-method colours; name your cards.
-- **Export.** Export any period to a formatted `.xlsx` with split and card columns and totals.
-- **Trends.** Weekly (default) and monthly bars by category.
-- **Updates.** The Updates tab checks this repository for a new version and installs it in-app.
+![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
+![Local first](https://img.shields.io/badge/data-on--device-0B0F1A)
+![Version](https://img.shields.io/badge/version-1.4-7C9CFF)
 
-## Tech stack
+</div>
+
+> The screens below are illustrative mock-ups with sample data, not real personal finances.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/overview.png" width="260" alt="Overview"><br><sub><b>Overview</b> · totals, payment method and card split</sub></td>
+    <td align="center"><img src="docs/screenshots/activity.png" width="260" alt="Activity"><br><sub><b>Activity</b> · every payment, split badges, card colours</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/split.png" width="260" alt="Split payment"><br><sub><b>Split</b> · equal, by % or by ₹ with a live balance</sub></td>
+    <td align="center"><img src="docs/screenshots/trends.png" width="260" alt="Trends"><br><sub><b>Trends</b> · weekly and monthly by category</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/screenshots/updates.png" width="260" alt="Updates"><br><sub><b>Updates</b> · install new versions in-app, data kept</sub></td>
+  </tr>
+</table>
+
+## ✨ Features
+
+| | |
+| --- | --- |
+| **📩 Automatic capture** | Parses debit SMS from HDFC, Axis, SBI and ICICI, plus a generic parser for most other banks. Credits, OTPs and personal texts are ignored. |
+| **🏷️ One-tap categorising** | A popup asks what each new payment was for, with *Save*, *Later* or *Ignore*. It only ever shows the payment you were notified about. |
+| **👥 Splits** | Split equally, by percentage or by exact amount. Add people from your contacts or type a name. Your expense always counts only your own share. |
+| **🤝 Who owes you** | The *Owes* tab lists what each person owes, with per-payment or bulk *Settled*. |
+| **💳 Cards & methods** | Every card and payment method gets its own colour and name. Filter Overview and Activity by card. |
+| **🎨 Customise** | Add, rename, recolour and delete categories, set method colours and name your cards. |
+| **📊 Trends** | Weekly and monthly category bars with change against the previous period. |
+| **📤 Excel export** | Export any date range to a formatted `.xlsx` with split and card columns and totals. |
+| **🔄 In-app updates** | Checks this repo for new versions, downloads and installs them. Your data is backed up first. |
+
+## 🔐 Privacy
+
+- Transactions live **only on your phone** (Room database).
+- Nothing is uploaded: no SMS, contacts or expenses leave the device.
+- The only network calls go to GitHub, and only to check for and download updates.
+- Contacts are read only when you search them while splitting.
+
+## 🛠️ Tech stack
 
 | Area | Choice |
 | --- | --- |
-| Language / UI | Kotlin, Jetpack Compose, Material 3 |
-| Storage | Room (SQLite), schema version 2 with a migration |
-| SMS | `BroadcastReceiver` for `SMS_RECEIVED`, filtered to alphanumeric bank senders |
-| Export | Hand-written OOXML zip (no extra libraries), shared through a `FileProvider` |
-| Updates | GitHub raw files + commits API, `PackageInstaller` via `ACTION_VIEW` |
-| Tests | JUnit 4 (SMS parsing, split maths, version comparison) |
+| UI | Kotlin, Jetpack Compose, Material 3 |
+| Storage | Room (SQLite), with a schema migration |
+| SMS | `BroadcastReceiver` on `SMS_RECEIVED`, limited to alphanumeric bank senders |
+| Export | Hand-built OOXML zip, shared through a `FileProvider` |
+| Updates | GitHub API + raw files, system package installer |
+| Tests | JUnit 4: SMS parsing, split maths, version comparison |
 
-Minimum Android 8.0 (API 26). Target API 34.
+## 🚀 Getting started
 
-## Project layout
-
-```
-app/src/main/java/com/spendcalci/
-  MainActivity.kt          Tabs, edit sheet, app shell
-  CategoryPopupActivity.kt Popup for a newly detected payment
-  SmsReceiver.kt           Receives bank SMS and raises the popup
-  SmsParser.kt             Bank-specific and generic debit parsing
-  Db.kt                    Room entities, DAOs, migration
-  Store.kt                 Categories, cards and colours (observable)
-  Split.kt / SplitPicker.kt Split model, encoding, and editor UI
-  OverviewScreen.kt        Totals, method/card breakdown, donut, flow
-  TransactionsScreen.kt    Activity list, filters, export dialog
-  DebtsScreen.kt           Owes tab
-  TrendsScreen.kt          Weekly and monthly trends
-  CustomizeScreen.kt       Categories, colours, card names
-  AddSheet.kt              Manual expense entry
-  Export.kt                Excel writer
-  Updater.kt               Update checks, download, install
-  UpdatesScreen.kt         Updates tab
-  SpendWidget.kt           Home-screen widget
-scripts/publish-update.ps1 Build, publish and push an update
-updates/                   Latest APK and latest.json (read by the app)
-```
-
-## Build and run
-
-Requirements: Android Studio or the Android SDK, JDK 17, and a device or emulator on Android 8.0+.
+**You need:** Android Studio (or the Android SDK), JDK 17, and an Android 8.0+ phone or emulator.
 
 ```powershell
-.\gradlew.bat testDebugUnitTest   # unit tests
+.\gradlew.bat testDebugUnitTest   # run unit tests
 .\gradlew.bat installDebug        # install on a connected phone
 ```
 
-Grant SMS and notification permissions on first launch. Contacts access is optional and only used by the split editor.
+On first launch, allow SMS and notification access. Contacts access is optional.
 
-## Updates
+Regenerate the README mock-ups any time with `python scripts\make_screenshots.py` (requires Pillow).
 
-The app reads two files from this repository on every launch and every time you open the Updates tab:
+## 🧭 Project layout
 
-1. `updates/latest.json` describes the newest version:
+```
+app/src/main/java/com/spendcalci/
+  MainActivity.kt            tabs, edit sheet, app shell
+  CategoryPopupActivity.kt   popup for a new payment
+  SmsReceiver.kt             receives bank SMS
+  SmsParser.kt               bank-specific and generic parsing
+  Db.kt · Store.kt           Room schema and customisation store
+  Split.kt · SplitPicker.kt  split model and editor
+  OverviewScreen.kt          totals, method/card breakdown
+  TransactionsScreen.kt      activity list, filters, export
+  DebtsScreen.kt             Owes tab
+  TrendsScreen.kt            weekly and monthly trends
+  CustomizeScreen.kt         categories, colours, card names
+  AddSheet.kt                manual expense entry
+  Export.kt                  Excel writer
+  Updater.kt · UpdatesScreen.kt  in-app updates
+scripts/
+  publish-update.ps1         build, publish and push an update
+  make_screenshots.py        regenerate README mock-ups
+updates/                     latest APK and latest.json
+docs/screenshots/            README images
+```
+
+## 📦 Releases and in-app updates
+
+Installed copies check this repository for updates on launch and from the **Updates** tab.
+
+1. The app asks GitHub for the latest commit on `main`.
+2. It reads `updates/latest.json` from that exact commit:
    ```json
-   {
-     "versionName": "1.2",
-     "versionCode": 3,
-     "notes": "Short release notes",
-     "apk": "updates/Kharcha-1.2.apk"
-   }
+   { "versionName": "1.5", "versionCode": 6, "notes": "What changed", "apk": "updates/Kharcha-1.5.apk" }
    ```
-2. The APK named in that file.
+3. If `versionName` is newer than the installed version, the tab shows it and a badge appears. **Download & install** fetches the APK, backs up your database, and opens Android's installer.
 
-The app first asks the GitHub API for the latest commit on `main`, then reads both files from that exact commit. This avoids stale CDN copies after a push. If `versionName` is newer than the installed version, the Updates tab shows it and a badge appears on the tab. Tapping **Download & install** downloads the APK, verifies it, and opens Android's installer. The first time, Android asks you to allow installs from Kharcha. Your data is kept because the APK is signed with the same key.
+**To publish a release:**
 
-### Publishing an update
-
-1. Bump `versionName` and `versionCode` in `app/build.gradle.kts`.
-2. Commit and push the source changes.
-3. Run the publish script with the release notes:
+1. Bump `versionName` and `versionCode` in `app/build.gradle.kts`. The script refuses a `versionCode` that is not higher than the published one.
+2. Commit and push your source.
+3. Run:
    ```powershell
-   .\scripts\publish-update.ps1 -Notes "What changed in this release"
+   .\scripts\publish-update.ps1 -Notes "What changed"
    ```
 
-The script builds the debug APK, replaces the previous APK in `updates/`, rewrites `latest.json`, and commits and pushes `updates/`.
+**Things to know:**
 
-### Important notes
+- **Keep the signing key the same.** Android only installs an update signed with the same key as the installed app. Publish from the machine that made the original install.
+- **Your data is protected.** Before each update, the app copies the database to private storage and keeps the three most recent copies. Updates also install over the existing app, so data is kept.
+- **Each release adds about 9 MB** to git history. Move APKs to GitHub Releases if that grows.
+- The repository must stay **public** for the app to read updates without a token.
 
-- **Keep the signing key the same.** Android only installs an update over an app signed with the same key. Debug builds use the key in `%USERPROFILE%\.android\debug.keystore`. Build updates on the machine that made the original install, or the install will fail with a signature conflict.
-- **Each update adds about 9 MB to git history.** That is fine for a personal app. If it grows, move APKs to GitHub Releases.
-- The repo must stay public for the app to read it without a token.
+## 🗺️ Roadmap
 
-## Data and privacy
+- Monthly budgets with alerts when a category goes over
+- Recurring-payment detection (subscriptions, SIPs)
+- Backup and restore to a file you choose
+- Multi-currency and foreign-card support
+- Home-screen widget with weekly figures
 
-Transactions are stored only on the phone (`spend.db`). The app does not send SMS, contacts or expenses anywhere. The only network calls are to `raw.githubusercontent.com` and `api.github.com` to check for updates.
+## 📄 Licence
+
+Personal project. All rights reserved unless a licence is added.
