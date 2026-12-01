@@ -23,6 +23,14 @@ $version = [regex]::Match($gradle, 'versionName\s*=\s*"([^"]+)"').Groups[1].Valu
 $code = [regex]::Match($gradle, 'versionCode\s*=\s*(\d+)').Groups[1].Value
 if (-not $version -or -not $code) { throw 'Could not read versionName/versionCode from app/build.gradle.kts' }
 
+$latestPath = Join-Path $root 'updates\latest.json'
+if (Test-Path $latestPath) {
+    $previous = Get-Content $latestPath -Raw | ConvertFrom-Json
+    if ([int]$code -le [int]$previous.versionCode) {
+        throw "versionCode $code must be greater than the published $($previous.versionCode). Bump app/build.gradle.kts first."
+    }
+}
+
 Push-Location $root
 try {
     & .\gradlew.bat :app:assembleDebug --console=plain | Out-Host

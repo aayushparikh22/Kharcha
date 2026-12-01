@@ -3,7 +3,9 @@ package com.spendcalci
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -41,9 +43,12 @@ fun AddSheet(dao: TxnDao, cardAccounts: List<String>, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Panel) {
         Column(
-            Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding().imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxHeight(0.92f).padding(horizontal = 20.dp).navigationBarsPadding().imePadding(),
         ) {
+          Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
             Text("Add expense", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 amount, { s -> amount = s.filter { it.isDigit() || it == '.' } }, Modifier.fillMaxWidth(),
@@ -70,6 +75,9 @@ fun AddSheet(dao: TxnDao, cardAccounts: List<String>, onDismiss: () -> Unit) {
             OutlinedButton({ pickDate = true }, Modifier.fillMaxWidth()) {
                 Text("📅 " + date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")))
             }
+          }
+          Column(Modifier.padding(top = 12.dp, bottom = 24.dp)) {
+            if (cat == null) Text("Pick a category to enable Add", color = TextDim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 6.dp))
             Button(
                 onClick = {
                     val b = bucket ?: return@Button
@@ -93,6 +101,7 @@ fun AddSheet(dao: TxnDao, cardAccounts: List<String>, onDismiss: () -> Unit) {
                 enabled = value != null && value > 0 && cat != null && bucket != null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Add") }
+          }
         }
     }
 

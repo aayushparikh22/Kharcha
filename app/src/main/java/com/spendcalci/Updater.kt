@@ -111,6 +111,18 @@ object Updater {
 
     fun canInstallPackages(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
 
+    /**
+     * Copies the database into app-private storage before an update is handed to the installer,
+     * so there is a recoverable copy even if an install goes wrong. Keeps the three newest copies.
+     */
+    suspend fun backupDatabase(ctx: Context, toVersion: String) = withContext(Dispatchers.IO) {
+        val db = AppDb.get(ctx).openHelper.writableDatabase
+        db.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
+        val dir = File(ctx.filesDir, "backups").apply { mkdirs() }
+        ctx.getDatabasePath("spend.db").copyTo(File(dir, "spend-before-$toVersion-${System.currentTimeMillis()}.db"), overwrite = true)
+        dir.listFiles().orEmpty().sortedByDescending { it.lastModified() }.drop(3).forEach { it.delete() }
+    }
+
     fun openInstallPermission(ctx: Context) {
         ctx.startActivity(
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
@@ -211,6 +223,7 @@ object UpdateCenter {
                 val apk = Updater.download(m.apkUrl, File(ctx.cacheDir, "updates/Kharcha-update.apk")) {
                     progress.value = it
                 }
+                Updater.backupDatabase(ctx, m.versionName)
                 Updater.launchInstaller(ctx, apk)
             } catch (e: Exception) {
                 error = "Download failed: ${e.message ?: "unknown error"}"
