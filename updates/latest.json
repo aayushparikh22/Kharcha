@@ -1,6 +1,6 @@
 {
-  "versionName": "1.6",
-  "versionCode": 7,
-  "notes": "Monthly budgets with alerts; detection of recurring payments with a Fixed expenses list",
-  "apk": "updates/Kharcha-1.6.apk"
+  "versionName": "1.7",
+  "versionCode": 8,
+  "notes": "Needs, Wants & Savings with plan calculator and alerts; any emoji for categories",
+  "apk": "updates/Kharcha-1.7.apk"
 }
