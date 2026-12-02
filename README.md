@@ -86,6 +86,7 @@ Your payment history is the most important thing in the app, so every release is
 | UI | Kotlin, Jetpack Compose, Material 3 |
 | Storage | Room (SQLite), schema v4 with incremental migrations |
 | SMS | `BroadcastReceiver` on `SMS_RECEIVED`, limited to alphanumeric bank senders |
+| Email | Gmail REST API (read-only, `gmail.readonly`), Google Sign-In, WorkManager 15-minute sync, allowlisted bank senders |
 | Alerts | Notification channels for payment prompts and budgets |
 | Export | Hand-built OOXML zip, shared through a `FileProvider` |
 | Updates | GitHub API + raw files, system package installer |
@@ -102,6 +103,23 @@ Your payment history is the most important thing in the app, so every release is
 
 On first launch, allow SMS and notification access. Contacts access is optional.
 
+### 📧 Email capture setup
+
+Email capture reads bank alert mail through Gmail, read-only. It is off until you sign in.
+
+**Current limit:** the app is in Google testing mode, so only Gmail accounts on the developer's test-user list can sign in. To enable email capture for a new Gmail, contact the developer ([@aayushparikh22](https://github.com/aayushparikh22)) to add it. Access then works for the listed account until the developer changes the list. Publishing the app would remove this step, but needs Google's verification review.
+
+Steps once you are on the list:
+
+1. Customize → **Capture sources** → **Sign in with Google** → pick your Gmail → approve read-only access.
+2. Turn on **Email alerts (Gmail)**. The app checks every 15 minutes, or tap **Sync now**.
+3. Sign-in starts from that moment, so old bank mail is not imported. Only new payments arrive.
+
+Notes:
+- Only mail from the allowlisted bank senders is read. Other mail is ignored.
+- A payment seen by both SMS and email is saved once, since both use the same UPI reference.
+- Turn off a source at any time with its switch. Sign out removes the stored sign-in.
+
 Regenerate the README mock-ups with `python scripts\make_screenshots.py` (requires Pillow). They are drawn at 2× so they stay sharp.
 
 ## 🧭 Project layout
@@ -111,6 +129,7 @@ app/src/main/java/com/spendcalci/
   MainActivity.kt            tabs, edit sheet, app shell and page routing
   CategoryPopupActivity.kt   popup for a new payment
   SmsReceiver.kt             receives bank SMS
+  EmailSync.kt               reads bank alert mail from Gmail (read-only)
   SmsParser.kt               bank-specific and generic parsing
   Db.kt · Store.kt           Room schema, migrations, customisation store
   Kinds.kt                   Need / Want / Saving and plan maths

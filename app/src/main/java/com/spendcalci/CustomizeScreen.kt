@@ -244,6 +244,11 @@ private fun CaptureSources(settings: SettingsDao) {
     }
 
     if (account == null) {
+        // Gmail access is in Google testing mode, so the developer must add each Gmail as a test user before it can sign in.
+        Text(
+            "Email capture is in testing. Contact Aayush to add your Gmail before signing in.",
+            color = TextDim, style = MaterialTheme.typography.bodySmall,
+        )
         OutlinedButton(onClick = { signIn.launch(client.signInIntent) }, modifier = Modifier.fillMaxWidth()) {
             Text("Sign in with Google")
         }
