@@ -1,6 +1,6 @@
 {
-  "versionName": "1.9",
-  "versionCode": 10,
-  "notes": "Email capture (Gmail, read-only) with SMS/email switches. Only new mail is read after sign-in; history is never re-imported. Unlabelled email history is auto-labelled.",
-  "apk": "updates/Kharcha-1.9.apk"
+  "versionName": "1.9.1",
+  "versionCode": 11,
+  "notes": "Adds a note on Gmail sign-in access and an email capture setup section in the README.",
+  "apk": "updates/Kharcha-1.9.1.apk"
 }
