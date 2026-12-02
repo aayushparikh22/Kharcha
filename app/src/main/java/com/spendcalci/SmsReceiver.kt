@@ -25,7 +25,9 @@ class SmsReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val dao = AppDb.get(context).dao()
+                val db = AppDb.get(context)
+                if (!Sources.isOn(db.settings(), Sources.SMS, default = true)) return@launch
+                val dao = db.dao()
                 val id = dao.insert(
                     Txn(
                         hash = parsed.hash, amount = parsed.amount, merchant = parsed.merchant,
@@ -43,31 +45,31 @@ class SmsReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun prompt(ctx: Context, id: Long, t: ParsedTxn) {
-        val popup = Intent(ctx, CategoryPopupActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra(CategoryPopupActivity.EXTRA_ID, id)
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Payment prompts", NotificationManager.IMPORTANCE_HIGH)
-        )
-        val pi = PendingIntent.getActivity(
-            ctx, id.toInt(), popup, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val n = NotificationCompat.Builder(ctx, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("₹${"%.2f".format(t.amount)} to ${t.merchant}")
-            .setContentText("What was this for? Tap to categorize")
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(pi)
-            .setFullScreenIntent(pi, true)
-            .setAutoCancel(true)
-            .build()
-        nm.notify(id.toInt(), n)
-    }
-
     companion object {
         const val CHANNEL = "payments"
+
+        fun prompt(ctx: Context, id: Long, t: ParsedTxn) {
+            val popup = Intent(ctx, CategoryPopupActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(CategoryPopupActivity.EXTRA_ID, id)
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Payment prompts", NotificationManager.IMPORTANCE_HIGH)
+            )
+            val pi = PendingIntent.getActivity(
+                ctx, id.toInt(), popup, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val n = NotificationCompat.Builder(ctx, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("₹${"%.2f".format(t.amount)} to ${t.merchant}")
+                .setContentText("What was this for? Tap to categorize")
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setContentIntent(pi)
+                .setFullScreenIntent(pi, true)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(id.toInt(), n)
+        }
     }
 }

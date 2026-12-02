@@ -40,6 +40,8 @@ The bottom bar has six tabs: **Overview**, **Activity**, **Needs/Wants**, **Owes
 | | |
 | --- | --- |
 | **📩 Automatic capture** | Parses debit SMS from HDFC, Axis, SBI and ICICI, plus a generic parser for most other banks. Credits, OTPs and personal texts are ignored. |
+| **📧 Email capture (Gmail)** | Sign in with Google (read-only). Reads only bank alert emails from the allowlisted senders, every 15 minutes or on *Sync now*. Signing in starts from that moment, so old bank mails are not imported. Each payment uses the same UPI reference as its SMS, so a payment seen by both is saved once. |
+| **🔀 Capture switches** | Customize → *Capture sources* turns SMS and email capture on or off separately. |
 | **🏷️ One-tap categorising** | A popup asks what each new payment was for, with *Save*, *Later* or *Ignore*. It only ever shows the payment you were notified about. |
 | **🛡️ Needs, Wants & Savings** | Tag any payment as a *Need*, *Want* or *Saving*. This is separate from its category, so "Food" can be a need (groceries) or a want (dining out). |
 | **🧮 Percentage split** | Enter your income and set the percentage for Needs and Wants. Savings is whatever is left. The rupee amounts are calculated for you. Presets for 50/30/20, 60/20/20 and 40/30/30. |
@@ -58,7 +60,7 @@ The bottom bar has six tabs: **Overview**, **Activity**, **Needs/Wants**, **Owes
 
 - Transactions live **only on your phone** (Room database).
 - Nothing is uploaded: no SMS, contacts or expenses leave the device.
-- The only network calls go to GitHub, and only to check for and download updates.
+- The only network calls go to GitHub (updates) and to Gmail (email capture, read-only, only when you sign in).
 - Contacts are read only when you search them while splitting.
 
 ## 🛡️ Data safety policy

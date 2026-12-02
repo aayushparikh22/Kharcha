@@ -80,7 +80,13 @@ private fun App(dao: TxnDao, settings: SettingsDao, recurring: RecurringDao) {
 
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { TimeFix.applyIfPresent(ctx) }
+        withContext(Dispatchers.IO) {
+            TimeFix.applyIfPresent(ctx)
+            if (Sources.isOn(settings, Sources.EMAIL, default = false)) {
+                EmailSync.schedule(ctx)
+                EmailSync.sync(ctx)
+            }
+        }
         perms.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.POST_NOTIFICATIONS))
         UpdateCenter.check(silent = true)
     }

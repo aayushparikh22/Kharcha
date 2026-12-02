@@ -72,4 +72,24 @@ class SmsParserTest {
         assertFalse(SmsParser.isBankSender("+919876543210"))
         assertFalse(SmsParser.isBankSender(null))
     }
+
+    @Test fun hdfcUpiEmail() {
+        val body = "Dear Customer,\n\nRs.3208.00 is debited from your account ending 3241 towards VPA *********rikh@okhdfcbank (SAMEER PRATAP PARIKH) on 30-11-26.\n\nUPI transaction reference no.: 670010323679.\n"
+        val t = SmsParser.parseEmail(body, 0)!!
+        assertEquals(3208.0, t.amount, 0.0)
+        assertEquals("SAMEER PRATAP PARIKH", t.merchant)
+        assertEquals("3241", t.account)
+        assertEquals("UPI-670010323679", t.hash)
+    }
+
+    @Test fun hdfcEmailMatchesSmsKey() {
+        val email = SmsParser.parseEmail("Rs.4420.00 is debited from your account ending 3241 towards VPA ******n310@okicici (ARYAMAN SHARMA) on 01-12-26.\nUPI transaction reference no.: 670131629348.", 0)!!
+        val sms = SmsParser.parse("Sent Rs.4420.00\nFrom HDFC Bank A/C *3241\nTo ARYAMAN  SHARMA\nOn 01/12/26\nRef 670131629348\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808", 0)!!
+        assertEquals(sms.hash, email.hash)
+        assertEquals("ARYAMAN SHARMA", sms.merchant)
+    }
+
+    @Test fun emailIgnoresNonDebit() {
+        assertNull(SmsParser.parseEmail("Rs.500.00 is credited to your account ending 3241 on 01-12-26. UPI transaction reference no.: 123456", 0))
+    }
 }

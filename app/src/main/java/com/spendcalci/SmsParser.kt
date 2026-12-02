@@ -47,6 +47,10 @@ object SmsParser {
         """Acct\s+X*(\d{3,})\s+debited\s+for\s+Rs\.?\s*$num\s+on\s+(\d{2}-[A-Za-z]{3}-\d{2});?\s*(.+?)\s+credited.*?UPI:\s*(\d+)""", flags,
     )
 
+    private val emailUpi = Regex(
+        """Rs\.?\s*$num\s+is\s+debited\s+from\s+your\s+account\s+ending\s+(\d{4})\s+towards\s+VPA\s+\S+\s+\((.+?)\)\s+on\s+(\d{2}-\d{2}-\d{2})\.?\s*UPI\s+transaction\s+reference\s+no\.?\s*:?\s*(\d+)""", ci,
+    )
+
     private val genericReject = Regex("""credit alert|refund|received|reversal|\botp\b|verification code""", ci)
     private val genericDebit = Regex("""\b(debited|debit|spent|sent|paid|withdrawn|purchase)\b""", ci)
     private val amountBefore = Regex("""(?:debited|spent|sent|paid)\s+(?:from|by|for|of|with)?\s*(?:Rs\.?|INR|₹)\s*([\d,]+(?:\.\d+)?)""", ci)
@@ -99,6 +103,14 @@ object SmsParser {
             return ParsedTxn("UPI-$ref", amt.toAmount(), merchant.clean(), "UPI", acct, dayTimestamp(d, receivedAt))
         }
         return generic(body, receivedAt)
+    }
+
+    /** Bank alert email body. Uses the same UPI-<ref> key as the SMS format, so one payment never gets stored twice. */
+    fun parseEmail(body: String, receivedAt: Long): ParsedTxn? {
+        val m = emailUpi.find(body) ?: return null
+        val (amt, acct, merchant, date, ref) = m.destructured
+        val d = LocalDate.parse(date, DateTimeFormatter.ofPattern("dd-MM-yy"))
+        return ParsedTxn("UPI-$ref", amt.toAmount(), merchant.clean(), "UPI", acct, dayTimestamp(d, receivedAt))
     }
 
     private fun generic(body: String, receivedAt: Long): ParsedTxn? {

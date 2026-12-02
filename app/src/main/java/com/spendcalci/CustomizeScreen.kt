@@ -16,6 +16,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.Scope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 @Composable
@@ -39,6 +47,8 @@ fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit, onUp
             TextButton(onClick = onBack) { Text("‹ Back", fontSize = 16.sp) }
             Text("Customize", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
+
+        CaptureSources(settings)
 
         SectionTitle("Categories")
         Store.categories.toList().forEach { c ->
@@ -164,6 +174,109 @@ fun CustomizeScreen(dao: TxnDao, settings: SettingsDao, onBack: () -> Unit, onUp
                 refreshWidget()
             }
         }
+    }
+}
+
+@Composable
+private fun CaptureSources(settings: SettingsDao) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs by settings.prefs().collectAsState(emptyList())
+    fun flag(key: String, default: Boolean) = prefs.firstOrNull { it.key == key }?.value?.let { it == "1" } ?: default
+    val smsOn = flag(Sources.SMS, true)
+    val emailOn = flag(Sources.EMAIL, false)
+    val lastResult = prefs.firstOrNull { it.key == Sources.EMAIL_LAST_RESULT }?.value
+    val client = remember {
+        GoogleSignIn.getClient(
+            ctx,
+            GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail()
+                .requestScopes(Scope(EmailSync.SCOPE))
+                .build(),
+        )
+    }
+    var account by remember { mutableStateOf(GoogleSignIn.getLastSignedInAccount(ctx)?.email) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var syncing by remember { mutableStateOf(false) }
+
+    fun syncNow() {
+        scope.launch {
+            syncing = true
+            withContext(Dispatchers.IO) { EmailSync.sync(ctx) }
+            syncing = false
+        }
+    }
+
+    val signIn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        try {
+            val acct = GoogleSignIn.getSignedInAccountFromIntent(res.data).getResult(ApiException::class.java)
+            account = acct.email
+            error = null
+            scope.launch {
+                settings.saveSetting(AppSetting(Sources.EMAIL, "1"))
+                EmailSync.schedule(ctx)
+                syncNow()
+            }
+        } catch (e: ApiException) {
+            error = "Sign-in failed (code ${e.statusCode})"
+        }
+    }
+
+    SectionTitle("Capture sources")
+    SourceRow(
+        title = "SMS alerts",
+        subtitle = "Bank debit texts received on this phone",
+        checked = smsOn,
+    ) { on -> scope.launch { settings.saveSetting(AppSetting(Sources.SMS, if (on) "1" else "0")) } }
+    SourceRow(
+        title = "Email alerts (Gmail)",
+        subtitle = account ?: "Not connected",
+        checked = emailOn && account != null,
+    ) { on ->
+        if (on && account == null) {
+            signIn.launch(client.signInIntent)
+        } else {
+            scope.launch {
+                settings.saveSetting(AppSetting(Sources.EMAIL, if (on) "1" else "0"))
+                if (on) EmailSync.schedule(ctx) else EmailSync.cancel(ctx)
+            }
+        }
+    }
+
+    if (account == null) {
+        OutlinedButton(onClick = { signIn.launch(client.signInIntent) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Sign in with Google")
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { syncNow() }, enabled = !syncing, modifier = Modifier.weight(1f)) {
+                Text(if (syncing) "Syncing…" else "Sync now")
+            }
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        client.signOut()
+                        settings.saveSetting(AppSetting(Sources.EMAIL, "0"))
+                        EmailSync.cancel(ctx)
+                        account = null
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            ) { Text("Sign out") }
+        }
+    }
+    lastResult?.let { Text("Last email sync: $it", color = TextDim, style = MaterialTheme.typography.bodySmall) }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+}
+
+@Composable
+private fun SourceRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = TextDim, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
